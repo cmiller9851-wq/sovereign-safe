@@ -67,27 +67,4 @@ function reconstructSecret(sharesToUse) {
 
     return reconstructed_key;
 }
-
-// --- (Example Usage) ---
-
-const MOCK_PRIVATE_KEY = '0xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'; 
-
-// 1. Generate the three key shares
-const allShares = generateShares(MOCK_PRIVATE_KEY, THRESHOLD, TOTAL_SHARES);
-
-// 2. Assign the shares
-const userDeviceShare = allShares[0]; 
-const policyEngineShare = allShares[1]; 
-const cloudBackupShare = allShares[2]; 
-
-console.log(`User Device Share 1: ${userDeviceShare}`);
-console.log(`Policy Engine Share 2: ${policyEngineShare}`);
-console.log(`Cloud Backup Share 3: ${cloudBackupShare}`);
-
-// 3. Scenario A: Easy Transaction (Shares 1 and 2 combine to sign)
-const signature_A = reconstructSecret([userDeviceShare, policyEngineShare]);
-console.log(`\nTransaction Signature (1+2): ${signature_A ? 'Successful' : 'Failed'}`);
-
-// 4. Scenario B: Single Share attempt (Fails)
-const signature_B = reconstructSecret([policyEngineShare]);
-console.log(`Single Share Signature: ${signature_B ? 'Successful' : 'Failed'}`);
+module.exports = { generateShares, reconstructSecret };

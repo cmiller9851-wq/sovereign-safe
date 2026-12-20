@@ -86,15 +86,4 @@ function deriveAccount(masterNode, coinName, accountIndex = 0) {
         privateKeySnippet: derivedKey.extendedKey.substring(0, 20) + '...', // Private key to be sharded
     };
 }
-
-// --- (Example Usage) ---
-
-const { masterNode } = generateWallet();
-
-// Derive keys for multiple chains from the single masterNode
-const ethAccount = deriveAccount(masterNode, 'Ethereum');
-const btcAccount = deriveAccount(masterNode, 'Bitcoin');
-
-// Outputting the crucial private key fragment that will be sharded in Step 2
-console.log(`ETH Key Fragment (to be sharded): ${ethAccount.privateKeySnippet}`);
-console.log(`BTC Key Fragment (to be sharded): ${btcAccount.privateKeySnippet}`);
+module.exports = { generateWallet, deriveAccount };

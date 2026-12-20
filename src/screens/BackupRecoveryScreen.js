@@ -1,20 +1,7 @@
 import React from 'react';
-import { View, Text, Button } from 'react-native';
-import SecureStorage from '../utils/SecureStorage';
-
-const BackupRecoveryScreen = () => {
-  const backupWallet = async () => {
-    const mnemonic = await SecureStorage.getItem('mnemonic');
-    // Provide instructions or a way to securely store the mnemonic
-    console.log(`Backup your mnemonic: ${mnemonic}`);
-  };
-
-  return (
-    <View>
-      <Text>Please back up your wallet securely!</Text>
-      <Button title="Backup Wallet" onPress={backupWallet} />
-    </View>
-  );
-};
-
+import { View, Text } from 'react-native';
+// Never retrieve or log the mnemonic here; backup is shown once during setup.
+const BackupRecoveryScreen = () => (
+  <View><Text>Store your recovery phrase offline. It is never logged or transmitted.</Text></View>
+);
 export default BackupRecoveryScreen;
