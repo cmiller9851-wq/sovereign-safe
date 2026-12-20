@@ -58,8 +58,9 @@ export default function WalletSetupScreen({ navigation }) {
             // 4. Secure Local Storage (Share 1) (Step 4)
             await BiometricsService.storeMpcKeyShare(userDeviceShare);
 
-            // 5. Simulate sending Policy Share 2 to the server
-            console.log(`[Setup] Sending Policy Share (Share 2) to server: ${policyEngineShare}`);
+            // Policy/cloud shares are never logged or sent by this screen.
+            // Fail closed until an authenticated policy endpoint is configured.
+            if (!policyEngineShare || !cloudBackupShare) throw new Error('Share generation failed');
             
             // 6. Advance to the next UI step (Backup/Recovery)
             setStep(3);
@@ -122,7 +123,7 @@ export default function WalletSetupScreen({ navigation }) {
             <Text style={styles.descriptionText}>
                 Your wallet is now active. To complete the security setup, you must save your Recovery Phrase (Share 3), which is needed to restore your wallet on a new device.
             </Text>
-            <TouchableOpacity style={styles.primaryButton} onPress={() => navigation.navigate('BackupRecovery', { mnemonic })} disabled={isLoading}>
+            <TouchableOpacity style={styles.primaryButton} onPress={() => navigation.navigate('BackupRecovery')} disabled={isLoading}>
                  <Text style={styles.buttonText}>Secure Recovery Phrase</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.secondaryButton, { marginTop: 15 }]} onPress={navigateToHome}>
