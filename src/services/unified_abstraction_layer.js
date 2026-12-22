@@ -5,6 +5,33 @@
  * fulfilling the "universal network support" requirement.
  */
 
+// --- Recipient address alignment ---
+// SendScreen supplies `recipientAddress`; chain formatters historically read
+// `details.to`, so the recipient was silently undefined. Accept either field,
+// require them to agree when both are present, and fail closed otherwise.
+export function resolveRecipientAddress(details) {
+    if (!details || typeof details !== 'object') {
+        throw new Error('[WalletBridge] Transaction details with a recipient address are required.');
+    }
+    const normalize = (value, field) => {
+        if (value === undefined || value === null) return null;
+        if (typeof value !== 'string' || value.trim() === '') {
+            throw new Error(`[WalletBridge] ${field} must be a non-empty string.`);
+        }
+        return value.trim();
+    };
+    const to = normalize(details.to, 'to');
+    const recipientAddress = normalize(details.recipientAddress, 'recipientAddress');
+    if (to && recipientAddress && to !== recipientAddress) {
+        throw new Error('[WalletBridge] Conflicting recipient addresses: to and recipientAddress differ.');
+    }
+    const resolved = to || recipientAddress;
+    if (!resolved) {
+        throw new Error('[WalletBridge] Missing recipient address: provide to or recipientAddress.');
+    }
+    return resolved;
+}
+
 // --- Abstraction Interface (The "Bridge" between UI and Blockchain) ---
 
 export const WalletBridge = {
@@ -47,21 +74,26 @@ export const WalletBridge = {
     /**
      * @function sendTransaction
      * @description Main function called by the UI to send assets, triggering the MPC co-sign.
-     * @param {object} txDetails - Generic transaction details (to, amount, memo, etc.).
+     * @param {object} txDetails - Generic transaction details (to or recipientAddress, amount, memo, etc.).
      * @param {string} deviceKeyShare - The key share from the user's device (Share 1).
      */
     sendTransaction: async function(txDetails, deviceKeyShare) {
         if (!this.activeCoinHandler) throw new Error("Network not set.");
 
+        // Align recipientAddress (SendScreen) with to (formatters); fail
+        // closed on a missing or conflicting recipient before formatting.
+        const recipient = resolveRecipientAddress(txDetails);
+        const normalizedTxDetails = { ...txDetails, to: recipient, recipientAddress: recipient };
+
         // 1. Format the transaction into the native format (BTC UTXO vs. ETH Account Tx)
-        const nativeTxObject = await this.activeCoinHandler.formatTransaction(txDetails);
+        const nativeTxObject = await this.activeCoinHandler.formatTransaction(normalizedTxDetails);
 
         // 2. Serialize and Hash the transaction (This generates the message to be signed)
         const txHash = await this.activeCoinHandler.serializeAndHash(nativeTxObject);
 
         // 3. Request Co-Sign from Policy Engine (Share 2)
         // In a real app, this contacts the server from Step 8.
-        const policyEngineResponse = await PolicyEngineSimulator.requestCoSign(txDetails, txHash);
+        const policyEngineResponse = await PolicyEngineSimulator.requestCoSign(normalizedTxDetails, txHash);
 
         if (policyEngineResponse.status !== 'approved') {
              throw new Error(`Transaction rejected by policy: ${policyEngineResponse.message}`);
@@ -88,7 +120,7 @@ const EVM_ChainHandler = {
     },
     formatTransaction: async (details) => {
         // Mock preparation of a nonce/gas transaction object
-        return { to: details.to, value: details.amount, type: 'EVM_TX' };
+        return { to: resolveRecipientAddress(details), value: details.amount, type: 'EVM_TX' };
     },
     serializeAndHash: async (txObject) => {
         // Mock RLP encoding and Keccak256 hashing
@@ -111,7 +143,7 @@ const Bitcoin_ChainHandler = {
     },
     formatTransaction: async (details) => {
         // Mock UTXO selection and change calculation
-        return { inputs: ['utxo_1'], outputs: [{ to: details.to, value: details.amount }], type: 'UTXO_TX' };
+        return { inputs: ['utxo_1'], outputs: [{ to: resolveRecipientAddress(details), value: details.amount }], type: 'UTXO_TX' };
     },
     serializeAndHash: async (txObject) => {
         // Mock transaction serialization and double SHA-256 hashing
@@ -133,7 +165,7 @@ const Solana_ChainHandler = {
     },
     formatTransaction: async (details) => {
         // Mock creation of a Solana transaction instruction set
-        return { to: details.to, value: details.amount, type: 'SOL_TX' };
+        return { to: resolveRecipientAddress(details), value: details.amount, type: 'SOL_TX' };
     },
     serializeAndHash: async (txObject) => {
         return `0xSOL_HASH_${Math.random().toString(36).substring(7)}`;
